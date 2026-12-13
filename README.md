@@ -24,25 +24,22 @@ src/        cache_features.py   run frozen TEMPURA once, save features, logits, 
             train_head.py       train the correction head on the cache
             eval_head.py        evaluate A/B/C with TEMPURA's own evaluator
 analysis/   diagnostics and figures for the report
-cluster/    SLURM scripts used on the CAMP cluster
+cluster/    SLURM job scripts from my runs
 patches/    the small changes TEMPURA needs to build on a current setup
 ```
 
 TEMPURA ([Nag et al., CVPR 2023](https://github.com/sayaknag/unbiasedSGG)) is not included. Clone it separately and apply what's described in [`patches/README.md`](patches/README.md).
 
-## Running it
+## How I ran it
 
-On the cluster, in order:
+I trained everything on a GPU cluster with SLURM; the job scripts I used are in `cluster/` (partition names and paths are specific to my setup, so adjust them). The steps, in order:
 
-```bash
-sbatch cluster/env_build.sbatch     # environment (Python 3.7, torch 1.10.1+cu111)
-sbatch cluster/stage_data.sbatch    # Action Genome (stage_tar.sbatch packs frames per video)
-sbatch cluster/baseline.sbatch      # reproduce TEMPURA numbers
-sbatch cluster/cache_job.sbatch     # cache backbone outputs, ~376k training pairs
-sbatch cluster/finalize.sbatch      # train heads, evaluate, plots
-```
+1. Set up the environment TEMPURA needs (Python 3.7, PyTorch 1.10 with CUDA 11.1) and apply the changes in `patches/`.
+2. Download Action Genome and reproduce the TEMPURA baseline.
+3. Run the frozen backbone once and cache its features, logits and motion features (`src/cache_features.py`, ~376k training pairs).
+4. Train the correction heads on the cache (`src/train_head.py`) and evaluate A/B/C (`src/eval_head.py`).
 
-Partition, node names and paths at the top of each script are specific to the CAMP cluster.
+The Python entry points in `src/` don't depend on SLURM, so they also run on any single machine with a GPU.
 
 Once the cache exists, most analysis scripts run on a CPU in seconds and only need `numpy`, `matplotlib` and `gensim`:
 
